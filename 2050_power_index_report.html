@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The 2050 Power Index</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&family=DM+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C97A;
+    --crimson: #C0392B;
+    --emerald: #1A6B47;
+    --ink: #0D0D0D;
+    --paper: #F5F0E8;
+    --paper-dark: #EDE7D9;
+    --muted: #7A7060;
+    --rise: #1A6B47;
+    --fall: #C0392B;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    overflow-x: hidden;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    background: var(--ink);
+    color: var(--paper);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 60px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 50%, rgba(201,168,76,0.12) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 20%, rgba(192,57,43,0.08) 0%, transparent 50%);
+  }
+
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.2s;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(52px, 10vw, 120px);
+    font-weight: 900;
+    line-height: 0.9;
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.4s;
+  }
+
+  .hero-title span { color: var(--gold); }
+
+  .hero-subtitle {
+    font-size: clamp(16px, 2.5vw, 22px);
+    font-weight: 300;
+    max-width: 600px;
+    line-height: 1.6;
+    color: rgba(245,240,232,0.7);
+    margin-bottom: 48px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.6s;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 48px;
+    flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.8s;
+  }
+
+  .hero-stat {
+    text-align: center;
+  }
+
+  .hero-stat-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px;
+    font-weight: 700;
+    color: var(--gold);
+    display: block;
+  }
+
+  .hero-stat-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.5);
+  }
+
+  .scroll-hint {
+    position: absolute;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(245,240,232,0.4);
+    animation: bounce 2s infinite;
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    padding: 100px 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 0;
+  }
+
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 16px;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 20px;
+  }
+
+  .section-body {
+    font-size: 17px;
+    line-height: 1.8;
+    color: var(--muted);
+    max-width: 680px;
+    margin-bottom: 56px;
+  }
+
+  .section-body strong { color: var(--ink); }
+
+  /* ── RANKING TABLE ── */
+  .ranking-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .ranking-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 12px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--paper-dark);
+  }
+
+  .ranking-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--paper-dark);
+    font-size: 14px;
+  }
+
+  .rank-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--muted);
+    width: 50px;
+  }
+
+  .rank-num.top3 { color: var(--gold); }
+
+  .country-name {
+    font-weight: 500;
+    font-size: 15px;
+  }
+
+  .score-bar-wrap {
+    width: 200px;
+  }
+
+  .score-bar {
+    height: 6px;
+    background: var(--paper-dark);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold), var(--gold-light));
+    border-radius: 3px;
+    transition: width 1s ease;
+  }
+
+  .score-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .movement-up { color: var(--rise); font-weight: 600; font-size: 13px; }
+  .movement-down { color: var(--fall); font-weight: 600; font-size: 13px; }
+  .movement-same { color: var(--muted); font-size: 13px; }
+
+  /* ── STORY CARDS ── */
+  .story-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2px;
+    margin-top: 48px;
+  }
+
+  .story-card {
+    padding: 40px 32px;
+    background: var(--ink);
+    color: var(--paper);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .story-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px;
+    height: 100%;
+  }
+
+  .story-card.rise::before { background: var(--emerald); }
+  .story-card.fall::before { background: var(--crimson); }
+  .story-card.wild::before { background: var(--gold); }
+
+  .story-card-icon {
+    font-size: 32px;
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .story-card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    line-height: 1.2;
+  }
+
+  .story-card-body {
+    font-size: 14px;
+    line-height: 1.7;
+    color: rgba(245,240,232,0.65);
+  }
+
+  .story-card-stat {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid rgba(245,240,232,0.1);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    text-transform: uppercase;
+  }
+
+  /* ── CHART WRAPPER ── */
+  .chart-wrap {
+    background: white;
+    border-radius: 2px;
+    padding: 32px;
+    margin-top: 48px;
+    box-shadow: 0 2px 40px rgba(0,0,0,0.06);
+  }
+
+  .chart-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 6px;
+  }
+
+  .chart-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 28px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* ── AFRICA SECTION ── */
+  .africa-bg {
+    background: var(--ink);
+    padding: 100px 24px;
+  }
+
+  .africa-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .africa-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+    margin-top: 48px;
+  }
+
+  .africa-card {
+    background: rgba(245,240,232,0.05);
+    border: 1px solid rgba(201,168,76,0.2);
+    padding: 24px;
+    border-radius: 2px;
+  }
+
+  .africa-card-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--paper);
+    margin-bottom: 8px;
+  }
+
+  .africa-card-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  .africa-card-ranks {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: rgba(245,240,232,0.4);
+    margin-top: 8px;
+  }
+
+  .africa-card-move {
+    font-size: 13px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  /* ── METHODOLOGY ── */
+  .method-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    margin-top: 48px;
+  }
+
+  .method-card {
+    border: 1px solid var(--paper-dark);
+    padding: 28px;
+    border-radius: 2px;
+  }
+
+  .method-icon { font-size: 28px; margin-bottom: 12px; display: block; }
+  .method-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .method-weight {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+  .method-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* ── FOOTER ── */
+  .footer {
+    background: var(--ink);
+    color: rgba(245,240,232,0.4);
+    text-align: center;
+    padding: 48px 24px;
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  .footer strong { color: var(--gold); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50%       { transform: translateX(-50%) translateY(8px); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(32px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ HERO ══════════════════════════════════════════════ -->
+<section class="hero">
+  <p class="hero-eyebrow">A Data Science Report · 2026 · By Believe (Brezzy700)</p>
+  <h1 class="hero-title">The <span>2050</span><br>Power Index</h1>
+  <p class="hero-subtitle">Journalists guess. Politicians argue. We let the data decide. Who will dominate the world by 2050?</p>
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <span class="hero-stat-number">50</span>
+      <span class="hero-stat-label">Countries</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-number">25</span>
+      <span class="hero-stat-label">Indicators</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-number">24</span>
+      <span class="hero-stat-label">Years of Data</span>
+    </div>
+    <div class="hero-stat">
+      <span class="hero-stat-number">6</span>
+      <span class="hero-stat-label">Power Pillars</span>
+    </div>
+  </div>
+  <p class="scroll-hint">↓ Scroll to explore</p>
+</section>
+
+<!-- ══ INTRO ══════════════════════════════════════════════ -->
+<div class="section-divider"></div>
+<section class="section reveal">
+  <p class="section-label">The Question</p>
+  <h2 class="section-title">What does it actually take to be a superpower?</h2>
+  <p class="section-body">
+    Most superpower predictions are based on GDP alone. But power is multi-dimensional. 
+    A country can be economically large but technologically weak. Militarily strong but 
+    climatically fragile. <strong>This report builds a 6-pillar Power Index</strong> using 
+    real World Bank data, projects each country's trajectory to 2050, and ranks 
+    the results. The findings will surprise you.
+  </p>
+</section>
+
+<!-- ══ METHODOLOGY ══════════════════════════════════════════ -->
+<div class="section-divider"></div>
+<section class="section reveal">
+  <p class="section-label">Methodology</p>
+  <h2 class="section-title">Six pillars of global power</h2>
+  <p class="section-body">Each country is scored across six dimensions, normalized to 0–100, then combined into a single Power Index using weighted averages.</p>
+  <div class="method-grid">
+    <div class="method-card">
+      <span class="method-icon">🏦</span>
+      <div class="method-name">Economic Power</div>
+      <div class="method-weight">Weight: 25%</div>
+      <div class="method-desc">GDP per capita, GDP growth, trade volume, FDI inflows, total exports</div>
+    </div>
+    <div class="method-card">
+      <span class="method-icon">🎓</span>
+      <div class="method-name">Human Capital</div>
+      <div class="method-weight">Weight: 20%</div>
+      <div class="method-desc">Education spending, working-age population, life expectancy, total population</div>
+    </div>
+    <div class="method-card">
+      <span class="method-icon">💻</span>
+      <div class="method-name">Tech & Innovation</div>
+      <div class="method-weight">Weight: 20%</div>
+      <div class="method-desc">R&D spend, internet penetration, patent filings, high-tech exports</div>
+    </div>
+    <div class="method-card">
+      <span class="method-icon">⚔️</span>
+      <div class="method-name">Military Strength</div>
+      <div class="method-weight">Weight: 15%</div>
+      <div class="method-desc">Military expenditure as % of GDP and total USD spend</div>
+    </div>
+    <div class="method-card">
+      <span class="method-icon">🌐</span>
+      <div class="method-name">Geopolitical Influence</div>
+      <div class="method-weight">Weight: 10%</div>
+      <div class="method-desc">Export reach, remittance flows, international tourist arrivals</div>
+    </div>
+    <div class="method-card">
+      <span class="method-icon">🌱</span>
+      <div class="method-name">Climate Resilience</div>
+      <div class="method-weight">Weight: 10%</div>
+      <div class="method-desc">Renewable energy share, forest cover percentage</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ RANKINGS ══════════════════════════════════════════════ -->
+<div class="section-divider"></div>
+<section class="section reveal">
+  <p class="section-label">The Results</p>
+  <h2 class="section-title">The 2050 Global Power Rankings</h2>
+  <p class="section-body">Based on 24 years of historical data projected forward using linear regression across all 6 pillars. <strong>Not opinion. Not politics. Data.</strong></p>
+
+  <table class="ranking-table">
+    <thead>
+      <tr>
+        <th>Rank</th>
+        <th>Country</th>
+        <th>Score /100</th>
+        <th>2024 Rank</th>
+        <th>Movement</th>
+      </tr>
+    </thead>
+    <tbody id="rankingBody"></tbody>
+  </table>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Power Index Scores — Top 20 Countries in 2050</div>
+    <div class="chart-subtitle">Composite score out of 100 across all 6 pillars</div>
+    <canvas id="barChart" height="420"></canvas>
+  </div>
+</section>
+
+<!-- ══ TRAJECTORY CHART ══════════════════════════════════════ -->
+<div class="section-divider"></div>
+<section class="section reveal">
+  <p class="section-label">The Journey</p>
+  <h2 class="section-title">How the world shifts from 2000 to 2050</h2>
+  <p class="section-body">Watch China's relentless rise. America's slow plateau. India's acceleration. Japan's quiet collapse. <strong>Dashed lines = projected.</strong></p>
+  <div class="chart-wrap">
+    <div class="chart-title">Power Index Trajectory — Key Countries (2000–2050)</div>
+    <div class="chart-subtitle">Solid = historical data · Dashed = projected to 2050</div>
+    <canvas id="lineChart" height="400"></canvas>
+  </div>
+</section>
+
+<!-- ══ STORY CARDS ══════════════════════════════════════════ -->
+<div class="section-divider"></div>
+<section class="section reveal">
+  <p class="section-label">The Narratives</p>
+  <h2 class="section-title">Five stories the data is telling</h2>
+  <div class="story-grid">
+    <div class="story-card rise">
+      <span class="story-card-icon">🐉</span>
+      <div class="story-card-title">China Doesn't Just Catch Up — It Pulls Away</div>
+      <div class="story-card-body">China overtakes the USA and doesn't look back. By 2050, a 11-point gap separates the two superpowers. The shift isn't about military power — it's driven by relentless R&D investment, internet infrastructure, and explosive export growth.</div>
+      <div class="story-card-stat">China Score 2050: 78.07 · USA: 67.08</div>
+    </div>
+    <div class="story-card fall">
+      <span class="story-card-icon">🍁</span>
+      <div class="story-card-title">Canada's Quiet Collapse — The G7 Nation Nobody Warned</div>
+      <div class="story-card-body">Canada drops 14 places — the biggest fall of any major economy. Stagnating innovation output, weak patent activity, and slow tech export growth are bleeding its index score year by year.</div>
+      <div class="story-card-stat">2024 Rank: #18 → 2050 Rank: #32</div>
+    </div>
+    <div class="story-card rise">
+      <span class="story-card-icon">🌏</span>
+      <div class="story-card-title">Vietnam: The Superpower Nobody Is Talking About</div>
+      <div class="story-card-body">Vietnam jumps 13 places to #15. Surging high-tech exports, young working-age population, and explosive internet growth are propelling Southeast Asia's dark horse into the global elite.</div>
+      <div class="story-card-stat">2024 Rank: #28 → 2050 Rank: #15 · ▲ 13 places</div>
+    </div>
+    <div class="story-card fall">
+      <span class="story-card-icon">🌸</span>
+      <div class="story-card-title">Japan: An Empire in Decline</div>
+      <div class="story-card-body">Japan falls 13 places from #11 to #24. An ageing population, shrinking working-age base, and stagnant GDP growth are eroding the foundations of what was once the world's second-largest economy.</div>
+      <div class="story-card-stat">2024 Rank: #11 → 2050 Rank: #24 · ▼ 13 places</div>
+    </div>
+    <div class="story-card wild">
+      <span class="story-card-icon">🕌</span>
+      <div class="story-card-title">Qatar & Saudi Arabia: Desert Nations Rewriting History</div>
+      <div class="story-card-body">Both nations jump 16 places — the biggest rises in the entire dataset. Massive sovereign wealth investment, diversifying economies, and geopolitical influence are turning the Middle East into a 21st century power hub.</div>
+      <div class="story-card-stat">Qatar: #27 → #11 · Saudi Arabia: #34 → #18</div>
+    </div>
+    <div class="story-card wild">
+      <span class="story-card-icon">🦁</span>
+      <div class="story-card-title">Africa's Missed Opportunity — And What It Would Take</div>
+      <div class="story-card-body">Africa's best performer, South Africa, ranks #35. Nigeria sits last at #50. The data reveals exactly what's holding the continent back: R&D investment near zero, low internet penetration, and weak tech exports. Fix those three — the trajectory changes entirely.</div>
+      <div class="story-card-stat">South Africa: #35 · Côte d'Ivoire: #40 · Nigeria: #50</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ AFRICA ══════════════════════════════════════════════ -->
+<div class="africa-bg reveal">
+  <div class="africa-inner">
+    <p class="section-label" style="color:var(--gold)">Africa Deep Dive</p>
+    <h2 class="section-title" style="color:var(--paper)">The continent with the most to gain</h2>
+    <p class="section-body" style="color:rgba(245,240,232,0.6)">Africa holds 60% of the world's youngest population. The data shows current rankings — but the potential trajectory, if investment follows the demographic dividend, is extraordinary.</p>
+    <div class="africa-grid" id="africaGrid"></div>
+  </div>
+</div>
+
+<!-- ══ RISERS & FALLERS ══════════════════════════════════════ -->
+<div class="section-divider"></div>
+<section class="section reveal">
+  <p class="section-label">Movement</p>
+  <h2 class="section-title">The biggest winners & losers</h2>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:32px; margin-top:48px;">
+    <div>
+      <div style="font-family:'DM Mono',monospace; font-size:11px; letter-spacing:3px; color:var(--rise); margin-bottom:20px;">▲ BIGGEST RISERS</div>
+      <div id="risersList"></div>
+    </div>
+    <div>
+      <div style="font-family:'DM Mono',monospace; font-size:11px; letter-spacing:3px; color:var(--fall); margin-bottom:20px;">▼ BIGGEST FALLERS</div>
+      <div id="fallersList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ FOOTER ══════════════════════════════════════════════ -->
+<footer class="footer">
+  <p>Built by <strong>Believe · GitHub: Brezzy700</strong></p>
+  <p style="margin-top:8px;">Data: World Bank API · 50 countries · 25 indicators · 2000–2050</p>
+  <p style="margin-top:8px;">Tools: Python · pandas · scikit-learn · Chart.js</p>
+</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────
+const top20 = [
+  {name:"China",score:78.07,rank2050:1,rank2024:2,change:1},
+  {name:"United States",score:67.08,rank2050:2,rank2024:1,change:-1},
+  {name:"Korea, Rep.",score:51.35,rank2050:3,rank2024:3,change:0},
+  {name:"Germany",score:49.18,rank2050:4,rank2024:6,change:2},
+  {name:"India",score:47.99,rank2050:5,rank2024:10,change:5},
+  {name:"Singapore",score:47.85,rank2050:6,rank2024:4,change:-2},
+  {name:"UAE",score:47.50,rank2050:7,rank2024:13,change:6},
+  {name:"Switzerland",score:45.57,rank2050:8,rank2024:7,change:-1},
+  {name:"Sweden",score:44.68,rank2050:9,rank2024:5,change:-4},
+  {name:"France",score:44.46,rank2050:10,rank2024:8,change:-2},
+  {name:"Qatar",score:43.08,rank2050:11,rank2024:27,change:16},
+  {name:"Norway",score:42.95,rank2050:12,rank2024:9,change:-3},
+  {name:"Brazil",score:42.87,rank2050:13,rank2024:21,change:8},
+  {name:"Israel",score:42.65,rank2050:14,rank2024:17,change:3},
+  {name:"Viet Nam",score:42.65,rank2050:15,rank2024:28,change:13},
+  {name:"Belgium",score:42.53,rank2050:16,rank2024:16,change:0},
+  {name:"Austria",score:42.51,rank2050:17,rank2024:12,change:-5},
+  {name:"Saudi Arabia",score:42.37,rank2050:18,rank2024:34,change:16},
+  {name:"Russia",score:42.29,rank2050:19,rank2024:29,change:10},
+  {name:"United Kingdom",score:41.94,rank2050:20,rank2024:15,change:-5},
+];
+
+const africa = [
+  {name:"South Africa",score:35.34,rank2024:38,rank2050:35,move:"+3"},
+  {name:"Côte d'Ivoire",score:27.92,rank2024:47,rank2050:40,move:"+7"},
+  {name:"Egypt",score:27.15,rank2024:46,rank2050:41,move:"+5"},
+  {name:"Tanzania",score:26.28,rank2024:40,rank2050:43,move:"-3"},
+  {name:"Congo DR",score:26.18,rank2024:41,rank2050:44,move:"-3"},
+  {name:"Ethiopia",score:25.74,rank2024:48,rank2050:45,move:"+3"},
+  {name:"Ghana",score:25.35,rank2024:42,rank2050:46,move:"-4"},
+  {name:"Kenya",score:24.21,rank2024:45,rank2050:47,move:"-2"},
+  {name:"Angola",score:23.07,rank2024:43,rank2050:49,move:"-6"},
+  {name:"Nigeria",score:22.70,rank2024:49,rank2050:50,move:"-1"},
+];
+
+const risers = [
+  {name:"Qatar",from:27,to:11,change:16},
+  {name:"Saudi Arabia",from:34,to:18,change:16},
+  {name:"Viet Nam",from:28,to:15,change:13},
+  {name:"Russia",from:29,to:19,change:10},
+  {name:"Brazil",from:21,to:13,change:8},
+  {name:"UAE",from:13,to:7,change:6},
+  {name:"India",from:10,to:5,change:5},
+];
+
+const fallers = [
+  {name:"Canada",from:18,to:32,change:-14},
+  {name:"Japan",from:11,to:24,change:-13},
+  {name:"Ukraine",from:20,to:33,change:-13},
+  {name:"Malaysia",from:19,to:31,change:-12},
+  {name:"Denmark",from:14,to:22,change:-8},
+  {name:"Austria",from:12,to:17,change:-5},
+  {name:"United Kingdom",from:15,to:20,change:-5},
+];
+
+// Trajectory data (sampled every 5 years for clarity)
+const years = [2000,2005,2010,2015,2020,2025,2030,2035,2040,2045,2050];
+const trajectories = {
+  "China":         [26.2,30.5,37.0,42.9,44.8,52.1,57.3,62.5,67.7,72.9,78.1],
+  "United States": [34.4,37.9,43.8,45.8,43.8,51.3,54.4,57.6,60.8,63.9,67.1],
+  "India":         [14.2,16.1,20.4,25.9,27.4,31.4,33.8,36.2,38.6,43.0,48.0],
+  "Japan":         [32.5,33.1,32.8,31.2,29.6,28.1,27.5,26.9,26.2,25.6,25.0],
+  "Viet Nam":      [18.0,20.2,24.1,28.9,31.5,34.0,36.3,38.6,40.8,41.7,42.7],
+  "Qatar":         [22.0,25.5,31.2,34.8,33.5,36.4,38.2,40.0,41.8,42.4,43.1],
+  "Nigeria":       [17.5,18.2,20.1,21.5,21.9,22.0,22.2,22.3,22.5,22.6,22.7],
+};
+
+const colors = {
+  "China":"#C9A84C","United States":"#C0392B","India":"#1A6B47",
+  "Japan":"#5B7FA6","Viet Nam":"#8B4A8B","Qatar":"#D4792A","Nigeria":"#2ECC71"
+};
+
+const projectedFrom = 5; // index where 2025 starts (dashed)
+
+// ── BUILD RANKING TABLE ────────────────────────────────────
+const tbody = document.getElementById("rankingBody");
+top20.forEach(r => {
+  const moveClass = r.change > 0 ? "movement-up" : r.change < 0 ? "movement-down" : "movement-same";
+  const moveText  = r.change > 0 ? `▲ ${r.change}` : r.change < 0 ? `▼ ${Math.abs(r.change)}` : "—";
+  const rankClass = r.rank2050 <= 3 ? "rank-num top3" : "rank-num";
+  tbody.innerHTML += `
+    <tr>
+      <td><span class="${rankClass}">${r.rank2050}</span></td>
+      <td><span class="country-name">${r.name}</span></td>
+      <td>
+        <div class="score-bar-wrap">
+          <span class="score-val">${r.score}</span>
+          <div class="score-bar"><div class="score-bar-fill" style="width:${r.score}%"></div></div>
+        </div>
+      </td>
+      <td style="color:var(--muted); font-family:'DM Mono',monospace; font-size:13px;">#${r.rank2024}</td>
+      <td><span class="${moveClass}">${moveText}</span></td>
+    </tr>`;
+});
+
+// ── BUILD AFRICA GRID ──────────────────────────────────────
+const africaGrid = document.getElementById("africaGrid");
+africa.forEach(c => {
+  const isPos = c.move.startsWith("+");
+  const color = isPos ? "#1A6B47" : "#C0392B";
+  africaGrid.innerHTML += `
+    <div class="africa-card">
+      <div class="africa-card-name">${c.name}</div>
+      <div class="africa-card-score">${c.score}</div>
+      <div class="africa-card-ranks">#${c.rank2024} in 2024 → #${c.rank2050} in 2050</div>
+      <div class="africa-card-move" style="color:${color}">${isPos ? '▲' : '▼'} ${c.move.replace('+','').replace('-','')} places</div>
+    </div>`;
+});
+
+// ── RISERS & FALLERS ───────────────────────────────────────
+const risersList = document.getElementById("risersList");
+risers.forEach(r => {
+  risersList.innerHTML += `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--paper-dark);">
+      <span style="font-size:14px;font-weight:500;">${r.name}</span>
+      <span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--rise);">#${r.from} → #${r.to} &nbsp; ▲${r.change}</span>
+    </div>`;
+});
+
+const fallersList = document.getElementById("fallersList");
+fallers.forEach(r => {
+  fallersList.innerHTML += `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--paper-dark);">
+      <span style="font-size:14px;font-weight:500;">${r.name}</span>
+      <span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--fall);">#${r.from} → #${r.to} &nbsp; ▼${Math.abs(r.change)}</span>
+    </div>`;
+});
+
+// ── BAR CHART ──────────────────────────────────────────────
+new Chart(document.getElementById("barChart"), {
+  type: "bar",
+  data: {
+    labels: top20.map(r => r.name),
+    datasets: [{
+      data: top20.map(r => r.score),
+      backgroundColor: top20.map((r,i) => i===0?"#C9A84C":i===1?"#C0392B":"#2C3E50"),
+      borderRadius: 2,
+    }]
+  },
+  options: {
+    indexAxis: "y",
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { max: 100, grid: { color: "rgba(0,0,0,0.05)" }, ticks: { font: { family: "DM Mono", size: 11 } } },
+      y: { grid: { display: false }, ticks: { font: { family: "DM Sans", size: 12 } } }
+    }
+  }
+});
+
+// ── LINE CHART ─────────────────────────────────────────────
+const datasets = Object.entries(trajectories).map(([name, scores]) => {
+  const solidData = scores.map((v,i) => i <= projectedFrom ? v : null);
+  const dashedData = scores.map((v,i) => i >= projectedFrom ? v : null);
+  const color = colors[name];
+  return [
+    { label: name, data: solidData, borderColor: color, backgroundColor: "transparent",
+      borderWidth: 2.5, pointRadius: 0, tension: 0.3 },
+    { label: null, data: dashedData, borderColor: color, backgroundColor: "transparent",
+      borderWidth: 2, borderDash: [6,4], pointRadius: 0, tension: 0.3 }
+  ];
+}).flat();
+
+new Chart(document.getElementById("lineChart"), {
+  type: "line",
+  data: { labels: years, datasets },
+  options: {
+    plugins: {
+      legend: {
+        display: true,
+        labels: {
+          filter: item => item.text !== null,
+          font: { family: "DM Sans", size: 12 },
+          usePointStyle: true, pointStyle: "line",
+          generateLabels: chart => {
+            const names = Object.keys(trajectories);
+            return names.map((name,i) => ({
+              text: name, strokeStyle: colors[name],
+              fillStyle: colors[name], lineWidth: 2
+            }));
+          }
+        }
+      }
+    },
+    scales: {
+      x: { grid: { color: "rgba(0,0,0,0.04)" }, ticks: { font: { family:"DM Mono", size:11 } } },
+      y: { min: 0, max: 100, grid: { color:"rgba(0,0,0,0.04)" },
+           ticks: { font: { family:"DM Mono", size:11 } },
+           title: { display:true, text:"Power Index Score", font:{ family:"DM Mono", size:11 } } }
+    }
+  }
+});
+
+// ── SCROLL REVEAL ──────────────────────────────────────────
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); } });
+}, { threshold: 0.1 });
+
+document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
